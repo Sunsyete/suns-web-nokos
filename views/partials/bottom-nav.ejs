@@ -1,0 +1,25 @@
+<nav class="mc-bottom-nav">
+    <a href="/" class="mc-nav-item <%= currentPath === '/' ? 'active' : '' %>">
+      <div class="mc-nav-icon"><i class="fas fa-home"></i></div>
+      <span>Home</span>
+    </a>
+    <a href="/activity" class="mc-nav-item <%= currentPath === '/activity' ? 'active' : '' %>">
+      <div class="mc-nav-icon"><i class="fas fa-chart-line"></i></div>
+      <span>Aktivitas</span>
+    </a>
+    <a href="/deposit" class="mc-nav-item mc-nav-deposit">
+      <div class="mc-nav-deposit-btn">
+        <i class="fas fa-shopping-bag"></i>
+      </div>
+      <span>Deposit</span>
+    </a>
+    <a href="/broadcast" class="mc-nav-item <%= currentPath === '/broadcast' ? 'active' : '' %>">
+      <div class="mc-nav-icon"><i class="fas fa-bullhorn"></i></div>
+      <span>Info</span>
+    </a>
+    <a href="/profile" class="mc-nav-item <%= currentPath === '/profile' ? 'active' : '' %>">
+      <div class="mc-nav-icon"><i class="fas fa-user"></i></div>
+      <span>Profil</span>
+    </a>
+  </nav>
+  <div class="mc-nav-spacer"></div>

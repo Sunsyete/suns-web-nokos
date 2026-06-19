@@ -1,0 +1,136 @@
+<%- include('../partials/head') %> <%- include('../partials/navbar') %> <div class=mc-page style=padding-bottom:100px><div class=mc-card style="margin-bottom:12px;padding:14px 16px"><div style=display:flex;align-items:center;gap:10px> <% if(serviceImg) { %> <img src="<%= serviceImg %>" alt="" style="width:42px;height:42px;border-radius:10px;border:2px solid #c7dff7;flex-shrink:0"> <% } %> <div style=flex:1><div style=font-size:15px;font-weight:900;color:#1e3a5f><%= serviceName %></div><div style=font-size:12px;color:#4a7ab5;margin-top:2px> <% if(countryFlag) { %><img src="<%= countryFlag %>" style=width:16px;height:12px;border-radius:2px;vertical-align:middle;margin-right:3px><% } %> <%= country %> </div></div><div style=text-align:right;flex-shrink:0><div style=font-size:10px;color:#15803d;font-weight:800><i class="fas fa-wallet"></i> SALDO</div><div style=font-size:15px;font-weight:900;color:#15803d>Rp<%= user.balance.toLocaleString('id-ID') %></div></div></div></div> <% if(!selectedServer) { %> <div class="mc-alert mc-alert-warning"><i class="fas fa-exclamation-triangle"></i> Server tidak ditemukan atau stok habis. Coba pilih server lain.</div><a href=javascript:history.back() class="mc-btn mc-btn-outline mc-btn-full" style=margin-top:10px><i class="fas fa-arrow-left"></i> Kembali</a> <% } else { %> <div class=mc-card style="margin-bottom:12px;padding:12px 16px;border:2px solid #c7dff7"><div style=display:flex;align-items:center;gap:10px><div style=width:36px;height:36px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;flex-shrink:0><i class="fas fa-server" style=color:#1d4ed8;font-size:15px></i></div><div style=flex:1><div style=font-size:13px;font-weight:900;color:#1e3a5f>Server <%= selectedServer.server_id || '-' %></div><div style=font-size:11px;color:#64748b>ID: <strong><%= selectedServer.provider_id %></strong> <% if(selectedServer.stock) { %> &nbsp;<span style=color:#15803d;font-weight:800><i class="fas fa-boxes"></i> <%= selectedServer.stock %> stok</span> <% } %> </div></div><div style=text-align:right><div style="font-size:15px;font-weight:900;color:<%= selectedServer.finalPrice > user.balance ? '#ef4444' : '#1d4ed8' %>"><%= selectedServer.finalPriceFormatted %></div> <% if(selectedServer.finalPrice > user.balance) { %> <div style=font-size:10px;color:#ef4444>saldo kurang</div> <% } %> </div></div></div> <% if(selectedServer.finalPrice > user.balance) { %> <div class="mc-alert mc-alert-error" style=margin-bottom:12px><i class="fas fa-exclamation-circle"></i> Saldo tidak cukup! <a href=/deposit style=color:#b91c1c;font-weight:900;margin-left:6px>Top Up &rarr;</a></div> <% } %> <div id=opSection><div style=display:flex;align-items:center;gap:8px;margin-bottom:12px><div style=width:24px;height:24px;background:#7c3aed;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:900;flex-shrink:0>1</div><div style=font-size:13px;font-weight:900;color:#1e3a5f><i class="fas fa-sim-card" style=color:#7c3aed></i> Pilih Operator Seluler</div><span id=opCountText style=font-size:11px;color:#94a3b8></span></div><div id=opList style=display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px><div class=mc-skeleton style=height:96px;border-radius:12px></div><div class=mc-skeleton style=height:96px;border-radius:12px></div><div class=mc-skeleton style=height:96px;border-radius:12px></div></div></div><div id=summarySection style=display:none;margin-bottom:12px><div style=display:flex;align-items:center;gap:8px;margin-bottom:10px><div style=width:24px;height:24px;background:#15803d;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:900;flex-shrink:0>2</div><div style=font-size:13px;font-weight:900;color:#1e3a5f><i class="fas fa-receipt" style=color:#15803d></i> Ringkasan</div></div><div class=mc-receipt style=border-radius:12px><div class=mc-receipt-row><span class=label><i class="fas fa-server"></i> Server</span><span class=value id=sumServer>Server <%= selectedServer.server_id || '-' %></span></div><div class=mc-receipt-row><span class=label><i class="fas fa-sim-card"></i> Operator</span><span class=value id=sumOp>-</span></div><div class=mc-receipt-row style="border-top:2px solid #e2e8f0;padding-top:8px;margin-top:4px"><span class=label style=font-weight:900;font-size:14px><i class="fas fa-wallet"></i> Total</span> <span class=value style=font-size:18px;font-weight:900;color:#1d4ed8 id=sumPrice><%= selectedServer.finalPriceFormatted %></span></div></div><div id=balWarn style="display:<%= selectedServer.finalPrice > user.balance ? '' : 'none' %>;margin-top:8px" class="mc-alert mc-alert-error"><i class="fas fa-exclamation-circle"></i> Saldo tidak cukup! <a href=/deposit style=color:#b91c1c;font-weight:900;margin-left:6px>Top Up &rarr;</a></div></div> <% } %> </div> <% if(selectedServer) { %> <div style="position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #e2e8f0;padding:12px 16px;z-index:80;box-shadow:0 -4px 20px rgba(0,0,0,.1)"><button id=orderBtn onclick=doOrder() disabled=disabled class="mc-btn mc-btn-success mc-btn-full" style=padding:16px;font-size:15px;background:#94a3b8!important;border-color:#94a3b8!important><i class="fas fa-sim-card"></i> <span id=orderBtnTxt>Pilih Operator Dulu</span></button></div> <% } %> <%- include('../partials/footer') %> <style>.op-card{border:2px solid #e2e8f0;border-radius:14px;padding:10px 6px 8px;background:#fff;cursor:pointer;text-align:center;transition:all .18s;user-select:none}.op-card:active{transform:scale(.96)}.op-card:hover{border-color:#a78bfa;background:#faf5ff}.op-card.active{border-color:#7c3aed;background:#ede9fe;box-shadow:0 4px 14px rgba(124,58,237,.18)}.op-card-img{width:100%;height:58px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;overflow:hidden;border-radius:8px}.op-card-img img{max-width:100%;max-height:58px;object-fit:contain;border-radius:6px}.op-card-icon{font-size:26px;color:#7c3aed}.op-card-name{font-size:11px;font-weight:800;color:#374151;line-height:1.2;word-break:break-word}.op-card.active .op-card-name{color:#7c3aed}#orderBtn:not(:disabled){background:linear-gradient(135deg,#22c55e,#15803d)!important;border-color:#15803d!important}.mc-skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:shimmer 1.4s infinite}@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}</style> <% if(selectedServer) { %> <script>var USER_BAL = <%= user.balance %>;
+var COUNTRY_ENC = '<%= encodeURIComponent(country) %>';
+var SVC_CODE = '<%= serviceCode %>';
+var NUM_ID = '<%= numberId %>';
+var SVC_NAME = '<%= serviceName.replace(/'/g, "\\'") %>';
+var SVC_IMG = '<%= serviceImg %>';
+var CTRY_FLAG = '<%= countryFlag %>';
+
+var selProvider = '<%= selectedServer.provider_id %>';
+var selServerId = '<%= selectedServer.server_id %>';
+var selPrice = <%= selectedServer.finalPrice %>;
+var selPriceFmt = '<%= selectedServer.finalPriceFormatted %>';
+var selOpId = null, selOpName = 'any';
+
+function setBtn(enabled, txt) {
+  var btn = document.getElementById('orderBtn');
+  var span = document.getElementById('orderBtnTxt');
+  btn.disabled = !enabled;
+  if (span) span.textContent = txt;
+}
+
+function loadOperators(country, providerId) {
+  var list = document.getElementById('opList');
+  list.style.display = 'grid';
+  list.innerHTML =
+    '<div class="mc-skeleton" style="height:96px;border-radius:12px;"></div>' +
+    '<div class="mc-skeleton" style="height:96px;border-radius:12px;"></div>' +
+    '<div class="mc-skeleton" style="height:96px;border-radius:12px;"></div>';
+  selOpId = null; selOpName = 'any';
+  document.getElementById('sumOp').textContent = '-';
+  setBtn(false, 'Pilih Operator Dulu');
+
+  fetch('/order/operators?country=' + country + '&providerId=' + providerId)
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+      var ops = (data.success && data.data) ? data.data : [];
+      document.getElementById('opCountText').textContent = ops.length ? '(' + ops.length + ')' : '';
+      if (ops.length === 0) {
+        list.style.display = 'block';
+        list.innerHTML = '<div style="font-size:12px;color:#64748b;padding:6px 0;"><i class="fas fa-info-circle"></i> Operator default (any) digunakan.</div>';
+        selOpId = 1; selOpName = 'any';
+        document.getElementById('sumOp').textContent = 'Any (default)';
+        document.getElementById('summarySection').style.display = '';
+        if (selPrice <= USER_BAL) setBtn(true, 'Order Sekarang - ' + selPriceFmt);
+        return;
+      }
+      list.innerHTML = '';
+      ops.forEach(function(op, i) {
+        var card = document.createElement('div');
+        card.className = 'op-card';
+        card.setAttribute('data-opid', op.id);
+        card.setAttribute('data-opname', op.name);
+        var label = op.name.charAt(0).toUpperCase() + op.name.slice(1);
+        var imgHtml = op.image
+          ? '<img src="' + op.image + '" alt="' + label + '" onerror="this.style.display=\'none\'">'
+          : '<div class="op-card-icon"><i class="fas fa-sim-card"></i></div>';
+        card.innerHTML = '<div class="op-card-img">' + imgHtml + '</div><div class="op-card-name">' + label + '</div>';
+        card.onclick = function() { pickOp(this, op.id, op.name); };
+        list.appendChild(card);
+        if (i === 0) pickOp(card, op.id, op.name);
+      });
+    })
+    .catch(function() {
+      list.style.display = 'block';
+      list.innerHTML = '<div style="font-size:12px;color:#ef4444;"><i class="fas fa-exclamation-circle"></i> Gagal memuat operator. Operator default digunakan.</div>';
+      selOpId = 1; selOpName = 'any';
+      document.getElementById('sumOp').textContent = 'Any (default)';
+      document.getElementById('summarySection').style.display = '';
+      if (selPrice <= USER_BAL) setBtn(true, 'Order Sekarang - ' + selPriceFmt);
+    });
+}
+
+function pickOp(card, opId, opName) {
+  document.querySelectorAll('.op-card').forEach(function(c) {
+    c.classList.remove('active');
+  });
+  card.classList.add('active');
+  selOpId = opId; selOpName = opName;
+  document.getElementById('sumOp').textContent = opName.charAt(0).toUpperCase() + opName.slice(1);
+  document.getElementById('summarySection').style.display = '';
+  if (selPrice > USER_BAL) {
+    document.getElementById('balWarn').style.display = '';
+    setBtn(false, 'Saldo Tidak Cukup');
+  } else {
+    document.getElementById('balWarn').style.display = 'none';
+    setBtn(true, 'Order Sekarang - ' + selPriceFmt);
+  }
+}
+
+function doOrder() {
+  if (!selProvider) { showToast('Data provider tidak valid', 'error'); return; }
+  if (!selOpId) { showToast('Pilih operator dulu', 'error'); return; }
+  if (selPrice <= 0) { showToast('Harga tidak valid', 'error'); return; }
+  if (selPrice > USER_BAL) { showToast('Saldo tidak cukup!', 'error'); return; }
+
+  var btn = document.getElementById('orderBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+
+  fetch('/order/create', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      numberId: NUM_ID,
+      providerId: selProvider,
+      operatorId: selOpId,
+      serviceName: SVC_NAME,
+      serviceCode: SVC_CODE,
+      serviceImg: SVC_IMG,
+      country: decodeURIComponent(COUNTRY_ENC),
+      countryFlag: CTRY_FLAG,
+      price: selPrice
+    })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(res) {
+    if (res.success) {
+      showToast('Order berhasil!', 'success');
+      setTimeout(function(){ window.location.href = res.redirect; }, 800);
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-sim-card"></i> <span id="orderBtnTxt">Order Sekarang - ' + selPriceFmt + '</span>';
+      showToast(res.message || 'Gagal membuat order', 'error');
+    }
+  })
+  .catch(function() {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sim-card"></i> <span id="orderBtnTxt">Coba Lagi</span>';
+    showToast('Terjadi kesalahan koneksi', 'error');
+  });
+}
+
+// Auto-load operators saat halaman dibuka
+document.addEventListener('DOMContentLoaded', function() {
+  loadOperators(COUNTRY_ENC, selProvider);
+});</script> <% } %> <script src=/js/app.js></script>

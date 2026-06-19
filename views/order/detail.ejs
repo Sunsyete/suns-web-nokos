@@ -1,0 +1,293 @@
+<%- include('../partials/head') %>
+  <%- include('../partials/navbar') %>
+  <div class="mc-page">
+
+    <%
+      var isActive = ['pending','waiting','expiring','received'].includes(order.status);
+      var isCanceled = order.status === 'canceled';
+      var isCompleted = order.status === 'completed' || order.status === 'received';
+      // Hitung sisa waktu sebelum auto-cancel (5 menit dari createdAt)
+      var autoCancel5min = new Date(new Date(order.createdAt).getTime() + 5 * 60 * 1000);
+      var msLeft = autoCancel5min - new Date();
+      var autoCancelTs = autoCancel5min.getTime();
+    %>
+
+    <!-- Status Header -->
+    <div class="mc-card" style="margin-bottom:16px;text-align:center;padding:24px 16px;">
+      <% if(order.status === 'completed' || order.status === 'received') { %>
+      <div style="font-size:52px;margin-bottom:8px;"><i class="fas fa-check-circle" style="color:#22c55e;"></i></div>
+      <div style="font-size:20px;font-weight:900;color:#15803d;">OTP Berhasil Diterima!</div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;">Nomor virtual siap digunakan</div>
+
+      <% } else if(order.status === 'canceled') { %>
+      <div style="font-size:52px;margin-bottom:8px;"><i class="fas fa-times-circle" style="color:#ef4444;"></i></div>
+      <div style="font-size:20px;font-weight:900;color:#b91c1c;">Order Dibatalkan</div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;">Saldo sudah dikembalikan ke akun kamu</div>
+
+      <% } else if(order.status === 'pending') { %>
+      <div style="font-size:52px;margin-bottom:8px;">
+        <i class="fas fa-spinner fa-spin" style="color:#f97316;"></i>
+      </div>
+      <div style="font-size:20px;font-weight:900;color:#c2410c;" id="statusLabel">Menunggu OTP...</div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;">OTP masuk otomatis dalam beberapa menit</div>
+
+      <% if(msLeft > 0) { %>
+      <!-- Auto-cancel countdown -->
+      <div style="margin-top:12px;background:#fff7ed;border:2px solid #fed7aa;border-radius:10px;padding:10px 16px;display:inline-block;">
+        <div style="font-size:11px;color:#c2410c;font-weight:800;margin-bottom:4px;">
+          <i class="fas fa-hourglass-half"></i> AUTO-CANCEL jika tidak ada OTP dalam:
+        </div>
+        <div class="mc-timer" id="autoCancelTimer" style="font-size:18px;color:#f97316;">--:--</div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:2px;">Saldo akan dikembalikan otomatis</div>
+      </div>
+      <% } %>
+
+      <% } else { %>
+      <div style="font-size:52px;margin-bottom:8px;"><i class="fas fa-info-circle" style="color:#3b82f6;"></i></div>
+      <div style="font-size:20px;font-weight:900;text-transform:capitalize;"><%= order.status %></div>
+      <% } %>
+    </div>
+
+    <!-- OTP Code (jika sudah masuk) -->
+    <% if(order.otpCode) { %>
+    <div class="mc-otp-box" style="margin-bottom:16px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #4ade80;border-radius:16px;padding:20px;text-align:center;">
+      <div style="font-size:11px;font-weight:800;color:#15803d;margin-bottom:6px;"><i class="fas fa-key"></i> KODE OTP KAMU</div>
+      <div style="font-size:36px;font-weight:900;color:#15803d;letter-spacing:6px;margin-bottom:12px;font-family:'Press Start 2P',monospace;"><%= order.otpCode %></div>
+      <button onclick="copyText('<%= order.otpCode %>', this)" class="mc-btn mc-btn-success">
+        <i class="fas fa-copy"></i> Salin Kode OTP
+      </button>
+      <% if(order.otpMsg) { %>
+      <div style="margin-top:12px;background:white;border-radius:8px;padding:12px;font-size:12px;color:#374151;text-align:left;word-break:break-word;border:1px solid #bbf7d0;">
+        <i class="fas fa-comment-dots" style="color:#22c55e;"></i> <strong>Pesan Masuk:</strong><br>
+        <span style="line-height:1.6;"><%= order.otpMsg %></span>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Nomor Virtual -->
+    <% if(order.phoneNumber) { %>
+    <div class="mc-card" style="margin-bottom:16px;">
+      <div style="font-size:11px;font-weight:800;color:#4a7ab5;margin-bottom:6px;"><i class="fas fa-mobile-alt"></i> NOMOR VIRTUAL</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#1e3a5f;"><%= order.phoneNumber %></div>
+        <button onclick="copyText('<%= order.phoneNumber %>', this)" class="mc-btn mc-btn-outline mc-btn-sm">
+          <i class="fas fa-copy"></i> Salin
+        </button>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Detail / Struk -->
+    <div class="mc-section-title" style="margin-bottom:10px;">
+      <i class="fas fa-receipt"></i> Detail Order
+    </div>
+    <div class="mc-receipt" style="margin-bottom:16px;">
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-hashtag"></i> Order ID</span>
+        <span class="value" style="font-size:11px;word-break:break-all;"><%= order.orderId %></span>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-mobile-alt"></i> Layanan</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <% if(order.serviceImg) { %><img src="<%= order.serviceImg %>" style="width:20px;height:20px;border-radius:4px;"><% } %>
+          <span class="value"><%= order.service %></span>
+        </div>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-globe"></i> Negara</span>
+        <span class="value"><%= order.country %></span>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-sim-card"></i> Operator</span>
+        <span class="value"><%= order.operator %></span>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-money-bill"></i> Harga</span>
+        <span class="value" style="color:#15803d;font-weight:900;"><%= order.priceFormatted %></span>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-circle" style="font-size:8px;"></i> Status</span>
+        <span class="mc-status mc-status-<%= order.status %>" id="statusBadge">
+          <i class="fas fa-circle" style="font-size:8px;"></i>
+          <span id="statusBadgeText"><%= order.status %></span>
+        </span>
+      </div>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-clock"></i> Waktu Order</span>
+        <span class="value" style="font-size:11px;"><%= moment(order.createdAt).format('DD MMM YYYY HH:mm:ss') %></span>
+      </div>
+      <% if(order.expiredAt) { %>
+      <div class="mc-receipt-row">
+        <span class="label"><i class="fas fa-hourglass-end"></i> Nomor Expired</span>
+        <span class="value" style="font-size:11px;"><%= moment(order.expiredAt).format('DD MMM YYYY HH:mm:ss') %></span>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display:flex;gap:10px;margin-bottom:10px;" id="actionBtns">
+      <% if(isActive) { %>
+      <button id="refreshBtn" onclick="refreshStatus()" class="mc-btn mc-btn-primary" style="flex:1;">
+        <i class="fas fa-sync-alt"></i> Cek Status
+      </button>
+      <% if(msLeft > 0) { %>
+      <!-- Cancel locked: belum 5 menit -->
+      <button id="cancelBtn" class="mc-btn mc-btn-outline" disabled
+              style="color:#94a3b8;border-color:#e2e8f0;min-width:110px;font-size:12px;flex-direction:column;gap:2px;padding:8px 10px;"
+              title="Bisa dibatalkan setelah 5 menit">
+        <span><i class="fas fa-lock"></i> Batalkan</span>
+        <span id="cancelCountdown" style="font-size:10px;font-family:'Press Start 2P',monospace;color:#f97316;">--:--</span>
+      </button>
+      <% } else { %>
+      <!-- Cancel unlocked: sudah 5 menit -->
+      <button id="cancelBtn" onclick="cancelOrder()" class="mc-btn mc-btn-danger" style="min-width:110px;">
+        <i class="fas fa-times"></i> Batalkan
+      </button>
+      <% } %>
+      <% } %>
+    </div>
+
+    <a href="/activity" class="mc-btn mc-btn-outline mc-btn-full" style="margin-bottom:16px;">
+      <i class="fas fa-history"></i> Semua Order
+    </a>
+
+  </div>
+  <%- include('../partials/bottom-nav') %>
+  <%- include('../partials/footer') %>
+
+  <script>
+  const ORDER_ID = '<%= order.orderId %>';
+  const IS_ACTIVE = <%= isActive ? 'true' : 'false' %>;
+  <% if(isActive && msLeft > 0) { %>
+  const AUTO_CANCEL_TS = <%= autoCancelTs %>;
+  <% } else { %>
+  const AUTO_CANCEL_TS = 0;
+  <% } %>
+
+  // ─── Countdown: auto-cancel timer + unlock cancel button ──────
+  let cancelUnlocked = false;
+  if (AUTO_CANCEL_TS > 0) {
+    const timerEl = document.getElementById('autoCancelTimer');
+    const cdEl = document.getElementById('cancelCountdown');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    const tick = () => {
+      const diff = AUTO_CANCEL_TS - Date.now();
+      if (diff <= 0) {
+        if (timerEl) timerEl.textContent = '00:00';
+        if (cdEl) cdEl.textContent = '00:00';
+
+        // Unlock cancel button setelah 5 menit
+        if (!cancelUnlocked && cancelBtn && cancelBtn.disabled) {
+          cancelUnlocked = true;
+          cancelBtn.disabled = false;
+          cancelBtn.onclick = cancelOrder;
+          cancelBtn.className = 'mc-btn mc-btn-danger';
+          cancelBtn.style.cssText = 'min-width:110px;';
+          cancelBtn.innerHTML = '<i class="fas fa-times"></i> Batalkan';
+        }
+        // Trigger auto-cancel poll
+        refreshStatus();
+        return;
+      }
+      const m = Math.floor(diff / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const t = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+      if (timerEl) timerEl.textContent = t;
+      if (cdEl) cdEl.textContent = t;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  // ─── Auto-polling setiap 8 detik jika order aktif ─────────────
+  let pollInterval = null;
+  if (IS_ACTIVE) {
+    pollInterval = setInterval(refreshStatus, 8000);
+  }
+
+  // ─── Refresh / Cek Status ─────────────────────────────────────
+  async function refreshStatus() {
+    const btn = document.getElementById('refreshBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cek...'; }
+    try {
+      const res = await fetch('/order/status/' + ORDER_ID);
+      const data = await res.json();
+      if (!data.success) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> Cek Status'; }
+        return;
+      }
+
+      // Auto-cancel oleh server?
+      if (data.autoCancelled || data.status === 'canceled') {
+        clearInterval(pollInterval);
+        showToast(data.message || 'Order dibatalkan otomatis, saldo dikembalikan', 'success');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+
+      // OTP masuk? — hanya reload jika status benar-benar selesai
+      if (data.status === 'completed' || data.status === 'received') {
+        clearInterval(pollInterval);
+        showToast('OTP berhasil diterima! 🎉', 'success');
+        setTimeout(() => location.reload(), 800);
+        return;
+      }
+
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> Cek Status'; }
+      showToast('Status: ' + data.status, '');
+    } catch(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> Cek Status'; }
+    }
+  }
+
+  // ─── Cancel Order ─────────────────────────────────────────────
+  async function cancelOrder() {
+    const ok = await mcConfirm('BATALKAN ORDER?', 'Saldo akan dikembalikan ke akun kamu.', { danger: true, confirmText: 'Ya, Batalkan', cancelText: 'Tidak' });
+    if (!ok) return;
+    const btn = document.getElementById('cancelBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membatalkan...';
+    try {
+      const res = await fetch('/order/cancel/' + ORDER_ID, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        clearInterval(pollInterval);
+        showToast(data.message || 'Order dibatalkan, saldo dikembalikan', 'success');
+        setTimeout(() => location.reload(), 1200);
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-times"></i> Batalkan';
+        showToast(data.message || 'Gagal membatalkan', 'error');
+      }
+    } catch(e) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-times"></i> Batalkan';
+    }
+  }
+
+  // ─── Copy text helper ─────────────────────────────────────────
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-check"></i> Tersalin!';
+      btn.style.background = '#22c55e';
+      btn.style.color = 'white';
+      setTimeout(() => { btn.innerHTML = orig; btn.style = ''; }, 2000);
+    });
+  }
+
+  if (typeof showToast === 'undefined') {
+    window.showToast = function(msg, type) {
+      let t = document.getElementById('_toast');
+      if (!t) { t = document.createElement('div'); t.id = '_toast'; t.className = 'mc-toast'; document.body.appendChild(t); }
+      t.textContent = msg;
+      t.className = 'mc-toast show ' + (type||'');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    };
+  }
+  </script>

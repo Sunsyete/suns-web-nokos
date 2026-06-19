@@ -1,0 +1,218 @@
+<%- include('../partials/head') %> <%- include('../partials/navbar') %> <div class=mc-page><div class=mc-balance-card style=margin-bottom:16px><div style=display:flex;align-items:center;justify-content:space-between><div><div class=mc-balance-label><i class="fas fa-wallet"></i> Saldo Kamu</div><div class=mc-balance-amount><span>Rp</span><%= user.balance.toLocaleString('id-ID') %></div></div><div style=text-align:right><div style=font-size:10px;opacity:.7>Total Deposit</div><div style=font-size:14px;font-weight:900>Rp<%= (user.totalDeposit||0).toLocaleString('id-ID') %></div></div></div></div> <%
+      // Cek apakah ada deposit aktif yang sudah dibuat sebelumnya
+      var hasActive = activeDeposit && activeDeposit.status === 'pending';
+    %>  <% if(hasActive) { %> <div id=activeDepositSection><div class="mc-alert mc-alert-warning" style=margin-bottom:12px><i class="fas fa-exclamation-triangle"></i> Kamu masih punya QRIS aktif. Selesaikan pembayaran atau batalkan terlebih dahulu.</div><div class=mc-card style="margin-bottom:16px;border:2px solid #fbbf24"><div style=text-align:center;margin-bottom:14px><div style=font-size:16px;font-weight:900;color:#1e3a5f><i class="fas fa-qrcode" style=color:#f97316></i> Scan QRIS untuk Membayar</div><div style=font-size:12px;color:#4a7ab5;margin-top:2px>Bayar dalam waktu:</div><div class=mc-timer id=liveTimer>--:--</div></div><div class=mc-qr-box style=margin-bottom:14px><img src="<%= activeDeposit.qrImage %>" alt="QR Code" style=max-width:220px;border-radius:8px onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📵</text></svg>'"></div><div class=mc-receipt style=margin-bottom:14px><div class=mc-receipt-row><span class=label><i class="fas fa-hashtag"></i> ID Deposit</span> <span class=value style=font-size:11px><%= activeDeposit.depositId %></span></div><div class=mc-receipt-row><span class=label><i class="fas fa-money-bill"></i> Total Bayar</span> <span class=value style=color:#f97316;font-size:16px;font-weight:900>Rp<%= activeDeposit.amount.toLocaleString('id-ID') %></span></div><div class=mc-receipt-row><span class=label><i class="fas fa-check-circle"></i> Diterima</span> <span class=value style=color:#15803d>Rp<%= (activeDeposit.amountReceived||0).toLocaleString('id-ID') %></span></div><div class=mc-receipt-row><span class=label><i class="fas fa-percentage"></i> Biaya Admin</span> <span class=value>Rp<%= (activeDeposit.fee||0).toLocaleString('id-ID') %></span></div><div class=mc-receipt-row><span class=label><i class="fas fa-circle"></i> Status</span> <span class="mc-status mc-status-pending" id=depositStatusBadge><i class="fas fa-circle" style=font-size:8px></i> <span id=depositStatusText>Menunggu Pembayaran</span></span></div></div><div class="mc-alert mc-alert-info" id=depositPollingMsg style=margin-bottom:12px><i class="fas fa-sync fa-spin"></i> Status diperbarui otomatis setiap 5 detik...</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick="checkDepositStatus('<%= activeDeposit.depositId %>')" class="mc-btn mc-btn-primary"><i class="fas fa-sync-alt"></i> Cek Status</button> <button onclick="cancelDeposit('<%= activeDeposit.depositId %>')" class="mc-btn mc-btn-danger" id=cancelDepositBtn><i class="fas fa-times-circle"></i> Batalkan QRIS</button></div></div></div><div id=depositFormSection style=display:none> <% } else { %> <div id=depositFormSection> <% } %> <div class=mc-card style=margin-bottom:16px><div class=mc-section-title style=margin-bottom:14px><i class="fas fa-qrcode" style=color:#f97316></i> Deposit via QRIS</div><div class="mc-alert mc-alert-info" style=margin-bottom:14px><i class="fas fa-info-circle"></i> Scan QRIS dengan GoPay, OVO, DANA, ShopeePay, atau e-wallet lainnya.</div><label class=mc-label><i class="fas fa-rupiah-sign"></i> Pilih Nominal</label><div class=mc-amount-grid style=margin-bottom:14px><button class=mc-amount-btn data-amount=10000>Rp10.000</button> <button class=mc-amount-btn data-amount=20000>Rp20.000</button> <button class=mc-amount-btn data-amount=50000>Rp50.000</button> <button class=mc-amount-btn data-amount=100000>Rp100.000</button> <button class=mc-amount-btn data-amount=200000>Rp200.000</button> <button class=mc-amount-btn data-amount=500000>Rp500.000</button></div><div class=mc-input-group><label class=mc-label><i class="fas fa-edit"></i> Atau Ketik Nominal Lain</label><div class=mc-input-icon><i class="fas fa-wallet"></i> <input type=number id=amountInput class=mc-input placeholder="Min Rp2.000" min=2000 max=5000000></div></div><button id=createQrisBtn onclick=createQris() class="mc-btn mc-btn-warning mc-btn-full" style=padding:14px><i class="fas fa-qrcode"></i> Buat QRIS Sekarang</button></div></div><div id=newQrisSection style=display:none><div class=mc-card style="margin-bottom:16px;border:2px solid #fbbf24"><div style=text-align:center;margin-bottom:14px><div style=font-size:16px;font-weight:900;color:#1e3a5f><i class="fas fa-qrcode" style=color:#f97316></i> Scan QRIS untuk Membayar</div><div style=font-size:12px;color:#4a7ab5;margin-top:2px>Bayar dalam waktu:</div><div class=mc-timer id=newQrisTimer>20:00</div></div><div class=mc-qr-box style=margin-bottom:14px><img id=newQrImg src="" alt="QR Code" style=max-width:220px;border-radius:8px></div><div class=mc-receipt style=margin-bottom:14px><div class=mc-receipt-row><span class=label><i class="fas fa-hashtag"></i> ID Deposit</span> <span class=value style=font-size:11px id=newDepositId>-</span></div><div class=mc-receipt-row><span class=label><i class="fas fa-money-bill"></i> Total Bayar</span> <span class=value style=color:#f97316;font-size:16px;font-weight:900 id=newQrAmount>-</span></div><div class=mc-receipt-row><span class=label><i class="fas fa-check-circle"></i> Diterima</span> <span class=value style=color:#15803d id=newQrReceived>-</span></div><div class=mc-receipt-row><span class=label><i class="fas fa-percentage"></i> Biaya Admin</span> <span class=value id=newQrFee>-</span></div><div class=mc-receipt-row><span class=label><i class="fas fa-circle"></i> Status</span> <span class="mc-status mc-status-pending" id=newDepositStatusBadge><i class="fas fa-circle" style=font-size:8px></i> <span id=newDepositStatusText>Menunggu Pembayaran</span></span></div></div><div class="mc-alert mc-alert-info" id=newPollingMsg style=margin-bottom:12px><i class="fas fa-sync fa-spin"></i> Status diperbarui otomatis setiap 5 detik...</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick=checkNewDepositStatus() class="mc-btn mc-btn-primary"><i class="fas fa-sync-alt"></i> Cek Status</button> <button onclick=cancelNewDeposit() class="mc-btn mc-btn-danger" id=cancelNewDepositBtn><i class="fas fa-times-circle"></i> Batalkan QRIS</button></div></div></div> <% if(recentDeposits.length > 0) { %> <div class=mc-section-title><i class="fas fa-history"></i> Riwayat Deposit</div> <% recentDeposits.forEach(d => { %> <div class=mc-order-item style=margin-bottom:10px><div class=mc-order-top><div class=mc-order-service><div style="width:32px;height:32px;background:linear-gradient(135deg,#fff7ed,#fef3c7);border-radius:8px;display:flex;align-items:center;justify-content:center;border:2px solid #fed7aa"><i class="fas fa-qrcode" style=color:#f97316;font-size:16px></i></div><div><div style=font-size:13px;font-weight:800>QRIS Deposit</div><div style=font-size:11px;color:#4a7ab5>#<%= d.depositId.slice(-12) %></div></div></div><span class="mc-status mc-status-<%= d.status %>"><i class="fas fa-circle" style=font-size:8px></i> <%= d.status %> </span></div><div class=mc-order-meta><span><i class="fas fa-money-bill"></i> Rp<%= d.amount.toLocaleString('id-ID') %></span><span><i class="fas fa-check-circle"></i> Diterima: Rp<%= (d.amountReceived||0).toLocaleString('id-ID') %></span><span><i class="fas fa-clock"></i> <%= moment(d.createdAt).fromNow() %></span></div></div> <% }) %> <% } else { %> <div class=mc-empty style=margin-top:20px><i class="fas fa-history"></i><h3>Belum Ada Riwayat</h3><p>Deposit pertama kamu akan muncul di sini</p></div> <% } %> </div> <%- include('../partials/bottom-nav') %> <%- include('../partials/footer') %> <script>// ─── Amount picker ───────────────────────────────────────────
+  document.querySelectorAll('.mc-amount-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.mc-amount-btn').forEach(b => b.classList.remove('selected'));
+      this.classList.add('selected');
+      document.getElementById('amountInput').value = this.dataset.amount;
+    });
+  });
+
+  // ─── TIMER helper ─────────────────────────────────────────────
+  let timerInterval = null;
+  function startTimer(expiredTimestamp, elementId) {
+    if (timerInterval) clearInterval(timerInterval);
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    function tick() {
+      const diff = expiredTimestamp - Date.now();
+      if (diff <= 0) {
+        el.textContent = '00:00';
+        clearInterval(timerInterval);
+        return;
+      }
+      const m = Math.floor(diff / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    }
+    tick();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  // ─── Active deposit timer (dari server) ─────────────────────── <% if(hasActive && activeDeposit.expiredAt) { %> startTimer(<%= new Date(activeDeposit.expiredAt).getTime() %>, 'liveTimer'); <% } %> // ─── Auto-polling untuk deposit aktif (dari server) ───────────
+  let activePollingInterval = null; <% if(hasActive) { %> activePollingInterval = setInterval(() => {
+    checkDepositStatus('<%= activeDeposit.depositId %>');
+  }, 5000); <% } %> // ─── Cek status deposit aktif ─────────────────────────────────
+  async function checkDepositStatus(depositId) {
+    try {
+      const res = await fetch('/deposit/status/' + depositId);
+      const data = await res.json();
+      if (!data.success) return;
+
+      if (data.status === 'success') {
+        clearInterval(activePollingInterval);
+        clearInterval(timerInterval);
+        document.getElementById('depositStatusText').textContent = '✅ Berhasil!';
+        document.getElementById('depositStatusBadge').className = 'mc-status mc-status-success';
+        document.getElementById('depositPollingMsg').innerHTML = '<i class="fas fa-check-circle" style="color:#15803d;"></i> <strong>Pembayaran berhasil! Saldo sudah ditambahkan.</strong>';
+        document.getElementById('depositPollingMsg').className = 'mc-alert mc-alert-success';
+        document.getElementById('cancelDepositBtn').style.display = 'none';
+        showToast('Deposit berhasil! Saldo ditambahkan 🎉', 'success');
+        setTimeout(() => location.reload(), 2500);
+      } else if (data.status === 'cancel') {
+        clearInterval(activePollingInterval);
+        document.getElementById('depositStatusText').textContent = 'Dibatalkan';
+        showToast('QRIS dibatalkan', 'error');
+        setTimeout(() => location.reload(), 1500);
+      }
+    } catch(e) {}
+  }
+
+  // ─── Batalkan deposit aktif ───────────────────────────────────
+  async function cancelDeposit(depositId) {
+    const ok1 = await mcConfirm('BATALKAN QRIS?', 'QRIS deposit ini akan dibatalkan.', { danger: true, confirmText: 'Ya, Batalkan' });
+    if (!ok1) return;
+    const btn = document.getElementById('cancelDepositBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membatalkan...';
+    try {
+      const res = await fetch('/deposit/cancel/' + depositId, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        clearInterval(activePollingInterval);
+        showToast('QRIS berhasil dibatalkan', 'success');
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-times-circle"></i> Batalkan QRIS';
+        showToast(data.message || 'Gagal membatalkan', 'error');
+      }
+    } catch(e) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-times-circle"></i> Batalkan QRIS';
+    }
+  }
+
+  // ─── Buat QRIS baru ───────────────────────────────────────────
+  let currentNewDepositId = null;
+  let newPollingInterval = null;
+  let newTimerInterval = null;
+
+  async function createQris() {
+    const amount = parseInt(document.getElementById('amountInput').value);
+    if (!amount || amount < 2000) {
+      showToast('Minimal deposit Rp2.000', 'error'); return;
+    }
+    const btn = document.getElementById('createQrisBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membuat QRIS...';
+
+    try {
+      const res = await fetch('/deposit/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount })
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        showToast(data.message || 'Gagal membuat QRIS', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-qrcode"></i> Buat QRIS Sekarang';
+        // Jika ada deposit aktif yang conflict, reload
+        if (data.existingId) setTimeout(() => location.reload(), 1500);
+        return;
+      }
+
+      const d = data.deposit;
+      currentNewDepositId = d.depositId;
+
+      // Isi data QRIS
+      document.getElementById('newQrImg').src = d.qrImage;
+      document.getElementById('newDepositId').textContent = d.depositId;
+      document.getElementById('newQrAmount').textContent = 'Rp' + d.amount.toLocaleString('id-ID');
+      document.getElementById('newQrReceived').textContent = 'Rp' + d.amountReceived.toLocaleString('id-ID');
+      document.getElementById('newQrFee').textContent = 'Rp' + d.fee.toLocaleString('id-ID');
+      document.getElementById('newDepositStatusText').textContent = 'Menunggu Pembayaran';
+      document.getElementById('newDepositStatusBadge').className = 'mc-status mc-status-pending';
+
+      // Tampilkan section QRIS baru, sembunyikan form
+      document.getElementById('depositFormSection').style.display = 'none';
+      document.getElementById('newQrisSection').style.display = '';
+
+      // Start timer
+      startTimer(d.expiredTimestamp || (Date.now() + 20 * 60000), 'newQrisTimer');
+
+      // Start polling
+      if (newPollingInterval) clearInterval(newPollingInterval);
+      newPollingInterval = setInterval(checkNewDepositStatus, 5000);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-qrcode"></i> Buat QRIS Sekarang';
+      showToast('QRIS berhasil dibuat! Silakan scan untuk membayar.', 'success');
+    } catch(e) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-qrcode"></i> Buat QRIS Sekarang';
+      showToast('Terjadi kesalahan. Coba lagi.', 'error');
+    }
+  }
+
+  async function checkNewDepositStatus() {
+    if (!currentNewDepositId) return;
+    try {
+      const res = await fetch('/deposit/status/' + currentNewDepositId);
+      const data = await res.json();
+      if (!data.success) return;
+
+      document.getElementById('newDepositStatusText').textContent =
+        data.status === 'success' ? '✅ Berhasil!' :
+        data.status === 'cancel'  ? 'Dibatalkan' : 'Menunggu Pembayaran';
+
+      if (data.status === 'success') {
+        clearInterval(newPollingInterval);
+        if (newTimerInterval) clearInterval(newTimerInterval);
+        document.getElementById('newDepositStatusBadge').className = 'mc-status mc-status-success';
+        document.getElementById('newPollingMsg').innerHTML = '<i class="fas fa-check-circle" style="color:#15803d;"></i> <strong>Pembayaran berhasil! Saldo sudah ditambahkan.</strong>';
+        document.getElementById('newPollingMsg').className = 'mc-alert mc-alert-success';
+        document.getElementById('cancelNewDepositBtn').style.display = 'none';
+        showToast('Deposit berhasil! Saldo ditambahkan 🎉', 'success');
+        setTimeout(() => location.reload(), 2500);
+      } else if (data.status === 'cancel') {
+        clearInterval(newPollingInterval);
+        showToast('QRIS dibatalkan', 'error');
+        setTimeout(() => location.reload(), 1500);
+      }
+    } catch(e) {}
+  }
+
+  async function cancelNewDeposit() {
+    if (!currentNewDepositId) return;
+    const ok2 = await mcConfirm('BATALKAN QRIS?', 'QRIS deposit ini akan dibatalkan.', { danger: true, confirmText: 'Ya, Batalkan' });
+    if (!ok2) return;
+    const btn = document.getElementById('cancelNewDepositBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membatalkan...';
+    try {
+      const res = await fetch('/deposit/cancel/' + currentNewDepositId, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        clearInterval(newPollingInterval);
+        showToast('QRIS berhasil dibatalkan', 'success');
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-times-circle"></i> Batalkan QRIS';
+        showToast(data.message || 'Gagal membatalkan', 'error');
+      }
+    } catch(e) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-times-circle"></i> Batalkan QRIS';
+    }
+  }
+
+  // Helper showToast (fallback jika app.js belum load)
+  if (typeof showToast === 'undefined') {
+    window.showToast = function(msg, type) {
+      let t = document.getElementById('_toast');
+      if (!t) { t = document.createElement('div'); t.id = '_toast'; t.className = 'mc-toast'; document.body.appendChild(t); }
+      t.textContent = msg;
+      t.className = 'mc-toast show ' + (type||'');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    };
+  }</script></div>

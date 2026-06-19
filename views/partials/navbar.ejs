@@ -1,0 +1,16 @@
+<header class="mc-header">
+  <div class="mc-header-inner">
+    <div class="mc-logo">
+      <span class="mc-logo-icon"><i class="fas fa-cube"></i></span>
+      <span class="mc-logo-text"><%= siteName %></span>
+    </div>
+    <div class="mc-header-actions">
+      <% if(session && session.userId) { %>
+      <div class="mc-balance-badge">
+        <i class="fas fa-wallet"></i>
+        <span class="balance-amount">Rp<%= (user ? user.balance : 0).toLocaleString('id-ID') %></span>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</header>
